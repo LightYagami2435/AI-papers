@@ -1,0 +1,321 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=.88in,top=.85in,bottom=.80in,headheight=15pt,headsep=14pt,footskip=27pt]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=.89]{zi4}
+\usepackage{microtype,booktabs,array,tabularx,amsmath,xcolor,tikz,fancyhdr,hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{ink}{HTML}{172C39}\definecolor{teal}{HTML}{08686A}
+\definecolor{muted}{HTML}{4E6470}\definecolor{tint}{HTML}{EDF5F3}
+\definecolor{line}{HTML}{B8CAC9}\definecolor{copper}{HTML}{8F492D}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,pdftitle={Three extended-resolution proofs of the pigeonhole principle},pdfauthor={SAT project}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\sffamily\color{muted}SAT project\quad/\quad Proof complexity}
+\fancyhead[R]{\small\sffamily\color{muted}Lean formalizations}
+\fancyfoot[L]{\small\sffamily\color{muted}Pigeonhole refutations}\fancyfoot[R]{\small\sffamily\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0pt}\setlength{\parindent}{0pt}\setlength{\parskip}{.52em}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{5pt}
+\newcommand{\head}[2]{{\color{teal}\sffamily\bfseries\small #1\par}\vspace{2pt}{\fontsize{23}{26}\selectfont\sffamily\bfseries\color{ink}#2\par}\vspace{4pt}}
+\newcommand{\sub}[1]{\par\addvspace{5pt}{\large\bfseries\color{ink}#1}\par\nobreak}
+\newcommand{\captn}[1]{{\small\color{muted}#1\par}}
+\newcommand{\lean}[1]{\par\addvspace{3pt}{\small\raggedright{\sffamily\bfseries\color{teal}Lean}\enspace #1\par}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\D}{\displaystyle}
+\tikzset{v/.style={circle,draw=teal,fill=tint,thick,minimum size=5mm,inner sep=1.5pt,font=\small},cl/.style={rectangle,rounded corners=1pt,draw=ink,fill=white,inner xsep=5pt,inner ysep=4pt,font=\small},boxx/.style={rectangle,rounded corners=2pt,draw=teal,fill=tint,inner sep=5pt,align=center,font=\small},edge/.style={draw=muted,thick},arr/.style={-{Stealth[length=2mm]},draw=teal,thick},sign/.style={fill=white,inner sep=.5pt,font=\scriptsize,text=ink}}
+\newcommand{\inc}[4]{\draw[edge] (#1)--node[sign,pos=#4]{\(#3\)} (#2);}
+\color{ink}
+\begin{document}
+
+\pdfbookmark[1]{Results and proof-size measures}{section1}
+\head{Overview}{Three extended-resolution proofs\\of the pigeonhole principle}
+For \(n+1\) pigeons and \(n\ge1\) holes, all three proofs derive the empty clause. The standard input lists each forbidden pair of pigeons explicitly. Its leading resolution cost is forced by the number of indispensable clauses. The two Sinz inputs encode an entire column with a monotone chain. Their proofs certify a row where a placement must both exist and be impossible.
+
+\sub{What Lean proves}
+Let \(R\) count exact binary resolutions, \(E\) count fresh binary extension gates, and \(I\) count input clauses. For the Sinz certificates the total line count is \(T=I+3E+R\). Define
+\[
+ S=n\max(n-2,0),\qquad L=1+\lfloor\log_2 n\rfloor,\qquad M=nL^3=o(n^2).
+\]
+\noindent\begin{tabularx}{\linewidth}{@{}l l X@{}}\toprule
+Input & Number of input clauses \(I\) & Resolution theorem\\\midrule
+Standard pairwise & \(\displaystyle n+1+n\binom{n+1}{2}\) & \(\displaystyle \min R=\tfrac12 n^3+O(n^2)\)\\[4pt]
+3--4-CNF Sinz & \(4n^2\) & \(\displaystyle R\le 23n^2+1323M\)\\[2pt]
+3--3-CNF Sinz & \(4n^2+4S\) & \(\displaystyle R\le 23n^2+4S+1323M\)\\\bottomrule\end{tabularx}
+
+The cubic coefficient \(1/2\) is optimal for the standard formula. The quadratic coefficients \(23\) and \(27\) are certified upper bounds for the two Sinz formulas. Both Sinz families simultaneously satisfy \(E\le2n^2+120M\). Their total-line leading coefficients are at most \(33\) and \(41\), respectively. The standard theorem controls \(R\) alone.
+
+\sub{How a line is charged}
+Resolving \(C\lor z\) with \(D\lor\neg z\) yields \(C\lor D\), with repeated literals contracted. A derived clause can be used as a parent several times. The trace charges once for each binary inference. An extension defines a fresh variable from earlier literals. For \(z=a\land b\), the three defining clauses express \(z\to a\), \(z\to b\), and \(a\land b\to z\). Every satisfying assignment to the previous variables extends through the definition. Thus a checked derivation of the empty clause proves the original input unsatisfiable.
+
+In 3--\(d\)-CNF each input clause has width at most three and each input variable occurs in at most \(d\) distinct clauses, counting either sign. Binary clauses and boundary units are allowed. Both Sinz proofs also keep every \emph{derived} resolvent at width at most three. The standard proof uses wide row and support clauses.
+
+\newpage
+\pdfbookmark[1]{Pairwise PHP: the essential-source lower bound}{section2}
+\head{Standard pairwise encoding}{Why the cubic lower bound is unavoidable}
+Let \(x_{ih}\) say that pigeon \(i\) occupies hole \(h\). Pigeons are indexed from \(0\) to \(n\) and holes from \(0\) to \(n-1\). Each row contributes the clause \(P_i=\bigvee_{h<n}x_{ih}\). For every hole and every \(i<j\), the input also contains \(C^h_{ij}=\neg x_{ih}\lor\neg x_{jh}\). A row may choose more than one hole. The collision clauses still require different rows to use disjoint sets of holes.
+
+\begin{center}
+\begin{tikzpicture}[x=1.1cm,y=.87cm]
+\foreach \r/\yy in {0/2.8,1/1.4,2/0}{
+  \node[cl] (r\r) at (0,\yy){\(P_{\r}\)};
+  \foreach \side/\h in {-1/0,1/1}{
+    \node[v] (v\h\r) at (\side*1.5,\yy){\(x_{\r\h}\)};
+    \inc{r\r}{v\h\r}{+}{.5}
+  }
+}
+\foreach \side/\h in {-1/0,1/1}{
+  \node[cl] (c\h a) at (\side*2.7,2.1){\(C^{\h}_{01}\)};
+  \node[cl] (c\h b) at (\side*2.7,.7){\(C^{\h}_{12}\)};
+  \node[cl] (c\h c) at (\side*3.48,1.4){\(C^{\h}_{02}\)};
+  \inc{c\h a}{v\h0}{-}{.61}\inc{c\h a}{v\h1}{-}{.56}
+  \inc{c\h b}{v\h1}{-}{.56}\inc{c\h b}{v\h2}{-}{.61}
+  \draw[edge] (c\h c) -- (\side*3.48,2.9) -- node[sign,pos=.58]{\(-\)} (v\h0);
+  \draw[edge] (c\h c) -- (\side*3.48,-.1) -- node[sign,pos=.58]{\(-\)} (v\h2);
+}
+\end{tikzpicture}
+\end{center}
+\captn{Three pigeons, two holes. Each rectangle is a clause. A signed edge gives the polarity of its variable. There are three row clauses and six pairwise collision clauses.}
+
+\sub{Every original clause is essential}
+Delete \(P_i\). Leave pigeon \(i\) unplaced and match the remaining \(n\) pigeons bijectively to the \(n\) holes. Delete \(C^h_{ij}\) instead. Place \(i\) and \(j\) together in \(h\), then match the remaining \(n-1\) pigeons to the other holes. Each deletion therefore has a satisfying assignment. Gate freshness extends that assignment through every gate in a proposed ER proof.
+
+Start at the empty clause and traverse the trace backwards. Replacing one needed conclusion by its two parents increases the number of needed clauses by at most one. After \(R\) such steps, at most \(R+1\) distinct source clauses suffice. Each of the original \(I\) clauses must be among those sources, because its deletion witness satisfies every other input and can satisfy all the gate definitions. Hence
+\[
+ R\ \ge\ I-1
+ =n\binom{n+1}{2}+n
+ =\tfrac12 n^3+\tfrac12 n^2+n.
+\]
+This argument permits arbitrary fresh extension gates and arbitrary proof width. At two holes it forces at least eight resolutions even with those freedoms.
+\lean{\code{PHPER.essential_source_bound}, \code{pairwisePHP_essential}, and \code{pairwisePHP_optimal_lower} implement the source count and deletion witnesses.}
+
+\newpage
+\pdfbookmark[1]{Pairwise PHP: preprocessing}{section3}
+\head{Standard pairwise encoding}{Spending one resolution per collision}
+The upper bound matches the leading term by processing each collision once and sharing the clauses that summarize previous pigeons. Fix a hole and write \(x_i=x_{ih}\). Define a prefix variable \(o_j\) for \(x_0\lor\cdots\lor x_j\). The representation starts with \(o_0=x_0\lor x_0\). Its defining clause supplies the first support. For each needed prefix, derive
+\[
+ B_j=\neg o_j\lor x_0\lor\cdots\lor x_j.
+\]
+Resolving \(B_{j-1}\) with the defining clause \(\neg o_j\lor o_{j-1}\lor x_j\) constructs \(B_j\) in one step. The same \(B_j\) can feed the next prefix construction and a separate calculation for \(x_{j+1}\).
+
+\sub{A worked column step}
+For \(j=2\), the support \(B_2\) and three collision clauses give the compact exclusion \(\neg o_2\lor\neg x_3\). Reading down the left column of the diagram, each resolution removes one earlier \(x_i\).
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.85cm]
+\node[cl] (s0) at (0,3.6){\(\neg o_2\lor x_0\lor x_1\lor x_2\)};
+\node[cl] (s1) at (0,2.4){\(\neg o_2\lor\neg x_3\lor x_1\lor x_2\)};
+\node[cl] (s2) at (0,1.2){\(\neg o_2\lor\neg x_3\lor x_2\)};
+\node[boxx] (s3) at (0,0){\(\neg o_2\lor\neg x_3\)};
+\foreach \k/\y/\next in {0/3.6/1,1/2.4/2,2/1.2/3}{
+\node[cl] (c\k) at (4.2,\y){\(\neg x_{\k}\lor\neg x_3\)};
+\draw[arr] (s\k)--(s\next);
+\draw[arr] (c\k.south west)--node[sign,pos=.38]{pivot \(x_{\k}\)}(s\next.east);
+}
+\end{tikzpicture}
+\end{center}
+\captn{The pivot occurs positively in the current support and negatively in the incoming collision clause. Repeated copies of \(\neg x_3\) contract because clauses are sets.}
+
+For a general \(j\), the exclusion costs \(j+1\) resolutions. Summing over \(j=0,\ldots,n-1\) uses precisely \(\binom{n+1}{2}\) collision resolutions per column. There are another \(n-1\) support-building steps per column. Across the \(n\) holes the preprocessing budget is
+\[
+ n\left[(n-1)+\binom{n+1}{2}\right]
+   = \tfrac12 n^3+\tfrac32 n^2-n.
+\]
+All later stages need only the compact exclusions and the original row clauses, alongside the gate definitions. To match the lower bound's leading coefficient, it remains to close this interface in \(O(n^2)\) resolutions.
+\lean{\code{PHPER.Global.support_family}, \code{drain_one}, \code{column_preprocess}, and \code{PHPER.Integration.pairwise_preprocessing}.}
+
+\newpage
+\pdfbookmark[1]{Pairwise PHP: counting and capacity}{section4}
+\head{Standard pairwise encoding}{Why the counting proof is only quadratic}
+Padding the \(n\) holes to \(m=2^h\) leaves, where \(n\le m<2n\), gives every row the same balanced tree. Padded entries are false. Collapse each wide row into a unit asserting that its root OR is true. Starting at that root, pass a selection flag to the left child if its subtree contains a true entry, and to the right child otherwise. Exactly one leaf is selected, and its selector implies the original placement bit. This step handles rows with several true placements.
+
+Write \(P_{i,j}\) for the bit saying that some row before \(i\) selected hole \(j\), and \(s_{i,j}\) for the selection at the current row. The maintained invariant is that \(P_{i,j}\) implies actual prefix occupancy. Since \(s_{i,j}\to x_{ij}\), the compact exclusion on the previous page gives \(\neg P_{i,j}\lor\neg s_{i,j}\). Setting \(P_{i+1,j}=P_{i,j}\lor s_{i,j}\) therefore adds one occupied leaf in total. The initial state has all selected occupancies false.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.83cm]
+\node[boxx] (p) at (0,2.5){parent count\\[-1pt]\(A+B\longmapsto A+B+e\)};
+\node[boxx] (l) at (-2.05,1.05){left count\\[-1pt]\(A\longmapsto A+e_L\)};
+\node[boxx] (r) at (2.05,1.05){right count\\[-1pt]\(B\longmapsto B+e_R\)};
+\draw[arr] (l)--(p);\draw[arr] (r)--(p);
+\node[font=\small,align=center,text=muted] at (0,-.05){A selected parent passes its flag to exactly one child, so \(e_L+e_R=e\).};
+\end{tikzpicture}
+\end{center}
+
+\sub{From the counting identity to a legal trace}
+At each internal node the proof checks two additions (the old and new child sums) and three possible increments (the two children and their parent). The local circuit proves equality bit by bit and excludes an overflow carry. For example, if the left child receives the flag, then the new sum is \((A+1)+B=(A+B)+1\). Local Boolean consequences of these ripple circuits are compiled to exact binary resolutions over successive bit positions. Arithmetic identities describe the invariant. The charged trace contains the clauses that certify it.
+
+The cost allowance for a height-\(h\) tree obeys \(W(0)=4\) and \(W(h+1)=2W(h)+(h+3)^2\). Lean proves \(W(h)\le22\cdot2^h\). The larger bit widths near the root occur at fewer nodes, so an entire row update takes \(O(m)=O(n)\) resolutions. After \(n+1\) updates the lower-bound comparator asserts a count \(>n\). A capacity induction bounds each subtree by its real leaves, giving count \(\le n\) at the root. Resolving the opposite units yields the empty clause.
+
+Thus a fixed \(K\) suffices for the \(Kn^2\) closing proof. Together with preprocessing this gives \(2R\le n^3+(2K+3)n^2\). The formal realization uses a finite prefix of a named gate dictionary. Its cardinality is outside this theorem's budget, so the optimal coefficient is specifically for binary resolutions.
+\lean{\code{PHPER.Finish.increment_row}, \code{advance_lower}, \code{capacity_tree}, \code{quadraticCore_verified}, and \code{pairwisePHP_optimal_leading_coefficient}.}
+
+\newpage
+\pdfbookmark[1]{Sinz 3-4: the rank crossing}{section5}
+\head{Unsplit 3--4-CNF Sinz encoding}{A rank crossing forces a flat row}
+The same placements \(x_{ij}\) now sit in an \((n+1)\)-by-\(n\) grid. In column \(j\), a monotone bit \(V_{ij}\) starts at \(V_{0j}=0\) and ends at \(V_{n+1,j}=1\). A placement in row \(i\) requires a rise \(V_{ij}=0,\ V_{i+1,j}=1\). Each row has signed horizontal links with \(H_{i0}=1\) and \(H_{in}=0\). The four clauses of an interior cell are
+\[
+ \begin{array}{ll}
+ O=\neg V_{ij}\lor V_{i+1,j}, & P=\neg x_{ij}\lor V_{i+1,j},\\
+ N=\neg x_{ij}\lor\neg V_{ij},& J=\neg H_{ij}\lor x_{ij}\lor H_{i,j+1}.
+ \end{array}
+\]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[v] (u) at (-2.35,1.55){\(V_{ij}\)};\node[v] (d) at (2.35,1.55){\(V_{i+1,j}\)};
+\node[cl] (o) at (0,1.55){\(O\)};\node[cl] (n) at (-1.65,.6){\(N\)};\node[cl] (p) at (1.65,.6){\(P\)};
+\node[v] (x) at (0,.45){\(x_{ij}\)};\node[cl] (j) at (0,-.55){\(J\)};
+\node[v] (l) at (-2.35,-.55){\(H_{ij}\)};\node[v] (r) at (2.35,-.55){\(H_{i,j+1}\)};
+\inc{u}{o}{-}{.49}\inc{o}{d}{+}{.5}\inc{u}{n}{-}{.52}\inc{d}{p}{+}{.52}
+\inc{n}{x}{-}{.48}\inc{x}{p}{-}{.52}\inc{x}{j}{+}{.5}\inc{l}{j}{-}{.53}\inc{j}{r}{+}{.47}
+\end{tikzpicture}
+\end{center}
+\captn{The vertical bits couple consecutive rows. The horizontal bits couple consecutive columns. A drop \(H_{ij}=1,\ H_{i,j+1}=0\) forces \(x_{ij}=1\) through \(J\).}
+
+With constants simplified, the four families \(O,P,N,J\) contribute respectively \(n(n-1), n^2,n^2,n(n+1)\) clauses. The vertical, placement and horizontal banks contain \(n^2,n(n+1),(n+1)(n-1)\) variables. Thus the input has \(4n^2\) clauses and \(3n^2+n-1\) variables. An interior vertical bit can occur in four clauses. Each placement occurs in at most three, and each internal horizontal bit in two.
+
+\sub{The contradiction the resolution proof searches for}
+Let \(w(i)=\sum_{j<n}V_{ij}\) count true vertical bits at boundary \(i\). Its value is nondecreasing. Since \(w(0)=0\) and \(w(n+1)=n<n+1\), take the first boundary where \(w(k)<k\) and set \(i=k-1\). Then
+\[
+ i\le w(i)\le w(i+1)<i+1.
+\]
+Both weights equal \(i\). Coordinatewise monotonicity makes the two vectors identical, so row \(i\) has no vertical rise. Its horizontal bits go from true to false and force a placement at some drop. That placement needs a rise in precisely the same column. This proves unsatisfiability. Obtaining \(23n^2+o(n^2)\) requires deriving the clauses for this reasoning with shared parents and bounded width.
+\lean{\code{ChainPHP.row_hit}, \code{rank_cross}, \code{ones_equal_coords}, and \code{grid_unsat} supply the semantic argument. \code{ChainSinz.formula_unsat} applies it to the concrete input.}
+
+\newpage
+\pdfbookmark[1]{Sinz 3-4: the shared rank search}{section6}
+\head{Unsplit 3--4-CNF Sinz encoding}{Finding the row with shared selectors}
+A candidate interval has a top boundary with weight at least its index and a bottom boundary with weight below its index. To bisect it, inspect the midpoint at absolute index \(r\). If \(w(r)\ge r\), the boundary at \(r\) can serve as the new top, so the higher-index half contains a crossing. If \(w(r)<r\), keep the lower-index half. At odd height the construction repeats the last boundary and its index before folding.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.83cm]
+\node[boxx] (s) at (0,2.7){indices \([0,4]\)\\weights \(0,1,2,2,3\)};
+\node[boxx] (hi) at (2,1.18){keep \([2,4]\)};
+\node[cl] (lo) at (-2,1.18){\([0,2]\)};
+\node[boxx] (end) at (.55,-.03){keep \([2,3]\)};
+\node[cl] (other) at (3.7,-.03){\([3,4]\)};
+\draw[edge,dashed](s)--(lo);\draw[arr](s)--node[sign,right]{\(w(2)\ge2\)}(hi);
+\draw[arr](hi)--node[sign,left]{\(w(3)<3\)}(end);\draw[edge,dashed](hi)--(other);
+\end{tikzpicture}
+\end{center}
+\captn{A three-hole example. Weights \(0,1,2,2,3\) can arise from vertical vectors \(000,100,110,110,111\). The chosen row has equal boundary vectors \(110\).}
+
+\sub{Fold the two halves onto one bank of wires}
+One selector \(s\) chooses a half for every column at a stage. If \(a\le b\) are aligned bits in its two halves, define \(t=s\land b\) and \(z=a\lor t\). Then \(z=a\) when \(s=0\) and \(z=b\) when \(s=1\). Two gates and at most four resolutions establish the projections used later,
+\[
+ a\to z,\qquad z\to b,\qquad z\to(a\lor s),\qquad s\land b\to z.
+\]
+There are at most five more resolutions per interval and column to derive order between consecutive selected endpoints. Thus later folds can use exactly the kind of order the original grid provided.
+
+\sub{Certify the midpoint test and the terminal row}
+A descending sorting network exposes the predicate \(w\ge r\) as its \(r\)-th output for ranks \(1,\ldots,n\), with fixed boundary values at the other ranks. Histories store the first absolute boundary \(A\) and the live interval count \(t\). With half-height \(k\), the midpoint rank is \(A+\min(t,k)\). A lookup guarded by the history reads that rank from a shared sorted midpoint vector. The proof derives the guarded rank bounds for both possible continuations.
+
+At the terminal interval the top and bottom sorted vectors have equal bits under the live row's bounds and forward order. Lean combines histories by a prefix scan, then transports reverse order backwards through the paired sorting networks. At one comparator, ordered inputs \(a\le c,\ b\le d\) and equal maxima and minima force \(c\le a,\ d\le b\). Repeating this argument recovers flatness in the original column coordinates. A padded interval of length zero has incompatible rank bounds on a single vector, yielding a clause that excludes its guard.
+\lean{\code{ChainSinz.Stages.forward_all}, \code{Lookup.compile}, \code{OddEven.shifted}, \code{Bank.physical_endpoint_ranks}, and \code{Bank.terminal_flat}.}
+
+\newpage
+\pdfbookmark[1]{Sinz 3-4: accounting for 23}{section7}
+\head{Unsplit 3--4-CNF Sinz encoding}{Where the coefficient 23 comes from}
+The return traversal converts terminal flatness into a contradiction at each physical row. Under a guard \(G\) it carries \(G\land D_j\to U_j\), where \(U_j,D_j\) are the current top and bottom bits. At a fork with selector \(s\), first use the child guard \(G_0=G\land\neg s\). Once that child proves \(\neg G_0\), resolve with the gate definition to obtain \(G\to s\). The sibling can now reuse \(G\). Transporting the flatness clauses costs at most four resolutions per column for the first child and three for the sibling. The guard switch is shared across columns.
+
+\sub{Four steps close one physical cell}
+For a row whose flatness is known under \(G\), the column-\(j\) proof uses the two placement clauses to forbid \(x=x_{ij}\), then advances the horizontal implication from \(H_j\) to \(H_{j+1}\). The following are exact binary resolutions before boundary simplification.
+\[
+\begin{array}{r@{\quad}l@{\quad}l}
+ &\text{Parents (as implications or clauses)}&\text{Resolvent}\\[2pt]
+1 & \neg G\lor\neg D_j\lor U_j,\quad \neg x\lor D_j &\neg G\lor\neg x\lor U_j\\
+2 & \text{line 1},\quad \neg x\lor\neg U_j &\neg G\lor\neg x\\
+3 & \neg G\lor H_j,\quad \neg H_j\lor x\lor H_{j+1} &\neg G\lor x\lor H_{j+1}\\
+4 & \text{lines 2 and 3} &\neg G\lor H_{j+1}.
+\end{array}
+\]
+The chain starts at \(H_0=1\). At \(H_n=0\) it gives \(\neg G\). At the root \(G\) is true, so closing the return tree produces the empty clause.
+
+\sub{Summing the work}
+Begin with \(h_0=n+1\) intervals and put \(h_{r+1}=\lceil h_r/2\rceil\) until reaching one. There are \(L\) stages, and \(H=\sum_{r=1}^L h_r\le n+L\). At half-height \(k\) the forward pass spends at most \(3k\) resolutions to align endpoints, \(4(k+1)\) on the selectors and \(5k\) on order edges, per column. The return tree has at most \(H\) forks and \(n+1\) real leaves. Its dense work together with the forward pass is bounded by
+\[
+ \underbrace{12nH+4nL}_{\text{forward}}
+ +\underbrace{7nH}_{\text{return forks}}
+ +\underbrace{4n(n+1)}_{\text{physical rows}}
+ \ \le\ 23n^2+27M.
+\]
+The remaining allowances are \(192M\) for propagating endpoint ranks, \(1092M\) for terminal sorting, scanning and flatness, and \(12M\) for guards and padding. Together with \(27M\) they give \(1323M\). The dense selector bank uses at most \(2n(H+L)\le2n^2+4M\) gates, and the other gates cost at most \(116M\). Thus
+\[
+ R\le23n^2+1323M,\qquad E\le2n^2+120M,\qquad
+ T\le33n^2+1683M .
+\]
+\lean{\code{ChainSinz.Bank.uniformRank} joins the forward, terminal and return proofs. \code{ChainSinz.coefficient23_explicit} packages the accepted numbered certificate and all three costs.}
+
+\newpage
+\pdfbookmark[1]{Sinz 3-3: lifting through the grouped ring}{section8}
+\head{Grouped 3--3-CNF Sinz encoding}{Four resolutions repair a split threshold}
+Only \(V_{ij}\) with \(2\le i\le n-1\) and \(0\le j<n\) occur four times. For each of these \(S=n\max(n-2,0)\) sites, give its four external occurrences separate names. Preserve the original number for \(p\) and add input variables \(a,q,b\). Add the four binary clauses of \(a\to p\to q\to b\to a\). A directed Boolean implication cycle forces its bits equal. Each copy now appears in one external clause and two ring clauses.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.91cm]
+\foreach \vname/\xx/\ext/\pol in {a/-3.6/O_{\rm in}/+,p/-1.2/P/+,q/1.2/N/-,b/3.6/O_{\rm out}/-}{
+\node[v] (\vname) at (\xx,0){\(\vname\)};
+\node[cl] (e\vname) at (\xx,1.50){\(\ext\)};
+\inc{\vname}{e\vname}{\pol}{.69}
+}
+\foreach \src/\dst/\xx in {a/p/-2.4,p/q/0,q/b/2.4}{
+\node[cl] (c\src) at (\xx,.56){\(\src\to\dst\)};
+\inc{\src}{c\src}{-}{.45}\inc{c\src}{\dst}{+}{.54}
+}
+\node[cl] (ret) at (0,-.68){\(b\to a\)};
+\draw[edge] (b.south)--(3.6,-.68)--node[sign,pos=.5]{\(-\)}(ret.east);
+\draw[edge] (ret.west)--node[sign,pos=.5]{\(+\)}(-3.6,-.68)--(a.south);
+\end{tikzpicture}
+\end{center}
+\captn{One complete grouped ring. The incoming order and positive placement use adjacent positive ports \(a,p\). The negative placement and outgoing order use adjacent negative ports \(q,b\). Only their incidence with this threshold is shown.}
+
+\sub{Recovering the clauses needed by the old trace}
+Write \(v\) for the incoming port at the next threshold, and \(x\) for the placement using the negative port at this site. In a first pass over all split sites perform the following three resolutions.
+\[
+\begin{array}{r@{\quad}l@{\qquad}l}
+ &\text{Parents}&\text{Resolvent}\\
+1 & p\to q,\quad q\to b & p\to b\\
+2 & p\to b,\quad b\to v & p\to v\\
+3 & \neg x\lor\neg q,\quad p\to q & \neg x\lor\neg p .
+\end{array}
+\]
+The positive placement already ends at \(p\). In the second pass, the edge arriving from the preceding representative \(u\) is now \(u\to a\). Resolve it with \(a\to p\) to obtain \(u\to p\). This fourth step handles the target endpoint of the edge, even if the source endpoint was also split. The edge \(b\to a\) remains part of the counted input.
+
+After these two passes, each original premise is available or has an available stronger subclause. Lean replays the old DAG, bypassing steps when a stronger parent already suffices. It shifts old gate IDs above the new input range, retaining their definitions and order. The checker requires the final clause to be empty. Thus \emph{every} accepted old strict certificate has a grouped counterpart with
+\[
+ R_{\rm new}\le R_{\rm old}+4S,\qquad
+ E_{\rm new}=E_{\rm old},\qquad T_{\rm new}\le T_{\rm old}+8S.
+\]
+\lean{\code{ChainSinz.Tovey.representative_inputs}, \code{lift_program}, \code{lift_certificate}.}
+
+\newpage
+\pdfbookmark[1]{Finite bounds, examples and Lean sources}{section9}
+\head{Theorem statements and verification}{Comparing the bounds on the actual inputs}
+The grouped input has \(I=4n^2+4S\) distinct clauses and \(3n^2+n-1+3S\) occurring variables. For \(n\ge2\), these are \(8n^2-8n\) and \(6n^2-5n-1\). At one hole both Sinz inputs have four clauses and three variables, and at two holes the split overhead is still zero. The grouped proof verifies the counts on the actual clause set, including a proof that the generated clauses are distinct and every counted variable occurs.
+
+Inserting the unsplit bounds in the transfer theorem gives
+\[
+\begin{aligned}
+R_{\rm new}&\le 23n^2+4S+1323M &&\le 27n^2+1323M,\\
+E_{\rm new}&\le 2n^2+120M,\\
+T_{\rm new}&\le 33n^2+8S+1683M &&\le 41n^2+1683M .
+\end{aligned}
+\]
+The extra \(8S\) in total lines pays for the four input clauses and at most four resolutions per ring. The three fresh input variables per ring are already part of the formula. Only proof extensions contribute to \(E\).
+
+\sub{A finite check at 128 holes}
+Here \(S=16{,}128\). These are counts from the archived strict certificates.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Input & Input clauses & Gates & Resolutions & Total lines\\\midrule
+3--4-CNF & 65,536 & 95,100 & 699,540 & 1,050,376\\
+3--3-CNF & 130,048 & 95,100 & 764,052 & 1,179,400\\\midrule
+Difference & 64,512 & 0 & 64,512 & 129,024\\\bottomrule
+\end{tabular}
+\end{center}
+Both certificates reach the empty clause. The measured resolution increase equals \(4S\). The universal theorem permits smaller increases. A single finite count measures a particular witness. The leading coefficients follow from the family theorems and \(M/n^2\to0\).
+
+\sub{Lean sources and reproduction}
+\textbf{Standard.} The standalone file \code{PHPEROptimalLeading.lean} checks in the pinned Mathlib environment with \code{lake env lean PHPEROptimalLeading.lean}. Its final theorem quantifies over every refutation for the lower bound and supplies one refutation per size for the upper bound.
+
+\textbf{Sinz.} From the project directory, \code{lake build} and \code{lake env lean Audit.lean} check both developments in the grouped distribution. See \code{ChainSinz/Uniform.lean} and \code{ChainSinz/Tovey/Uniform.lean}. The executable \code{Replay.lean} reads a decompressed certificate, using the default mode for the unsplit grid and \code{--tovey} for the grouped input. The repository README links the replay commands and both traces.
+
+The three main theorems were checked for this report with Lean 4.29.0-rc6. Their printed axiom dependencies are \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. The Sinz existence theorems use choice to select a certificate family. The concrete checker independently verifies each supplied trace by recomputing its resolvents.
+\end{document}
+

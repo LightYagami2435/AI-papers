@@ -1,0 +1,24 @@
+name = "ChainSinz23"
+version = "0.1.0"
+defaultTargets = ["ChainSinz", "PHPEROptimalLeading"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.29.0-rc6"
+
+[[lean_lib]]
+name = "ResolutionBasics"
+
+[[lean_lib]]
+name = "ToveyCore"
+
+[[lean_lib]]
+name = "ChainSinz"
+
+[[lean_exe]]
+name = "replay"
+root = "Replay"
+
+[[lean_lib]]
+name = "PHPEROptimalLeading"
